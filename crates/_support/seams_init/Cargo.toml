@@ -281,6 +281,7 @@ twophase_config = { path = "../../backend/access/transam/twophase_config" }
 pg_sema = { path = "../../backend/port/pg_sema" }
 autovacuum = { path = "../../backend/postmaster/autovacuum" }
 janitor = { path = "../../backend/postmaster/janitor" }
+reactive_capture = { path = "../../backend/reactive/reactive_capture" }
 syslogger = { path = "../../backend/postmaster/syslogger" }
 launcher = { path = "../../backend/replication/launcher" }
 walsender_config = { path = "../../backend/replication/walsender_config" }
@@ -338,6 +339,7 @@ fuzzystrmatch = { path = "../../contrib/fuzzystrmatch" }
 tablefunc = { path = "../../contrib/tablefunc" }
 contrib_lo = { path = "../../contrib/lo" }
 tcn = { path = "../../contrib/tcn" }
+pg_reactive = { path = "../../contrib/pg_reactive" }
 pageinspect = { path = "../../contrib/pageinspect" }
 pgstattuple = { path = "../../contrib/pgstattuple" }
 pg_freespacemap = { path = "../../contrib/pg_freespacemap" }

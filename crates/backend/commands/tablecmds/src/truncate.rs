@@ -285,6 +285,7 @@ pub fn ExecuteTruncateGuts<'mcx>(
         if rel.pgstat_enabled.get() {
             pgstat::relation::pgstat_count_truncate(rel.rd_id, rel.rd_rel.relisshared);
         }
+        reactive_seams::capture(rel.rd_id, reactive_seams::CapturedOp::Reset);
     }
     // Now go through the groups and truncate foreign tables
     // (tablecmds.c:2266-2292): truncate_check_rel has already proved every

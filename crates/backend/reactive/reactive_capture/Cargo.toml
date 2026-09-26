@@ -1,0 +1,26 @@
+[package]
+name = "reactive_capture"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+name = "reactive_capture"
+path = "src/lib.rs"
+
+# pgsync::process_global! expands cfg(loom)/cfg(pgrust_sim) arms (the janitor
+# precedent).
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(loom)", "cfg(pgrust_sim)"] }
+
+[dependencies]
+datum = { path = "../../../_support/types/datum" }
+elog = { path = "../../utils/error/elog" }
+latch = { path = "../../storage/ipc/latch" }
+pgsync = { path = "../../../_support/pgsync" }
+reactive_seams = { path = "../reactive_seams" }
+types_core = { path = "../../../_support/types/types_core" }
+types_error = { path = "../../../_support/types/types_error" }
+types_storage = { path = "../../../_support/types/types_storage" }
+types_tuple = { path = "../../../_support/types/types_tuple" }
+xact = { path = "../../access/transam/xact" }

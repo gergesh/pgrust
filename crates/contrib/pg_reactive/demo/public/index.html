@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Live Issues</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>Live issues</h1>
+        <p class="sub">
+          Every panel is a <code>reactive.subscribe_sql</code> subscription. Open a second tab and
+          make changes in either one.
+        </p>
+      </div>
+      <span id="status" class="badge">connecting…</span>
+    </header>
+
+    <main>
+      <section class="card controls">
+        <form id="add-issue" class="inline">
+          <input name="title" placeholder="New issue title" autocomplete="off" required />
+          <button type="submit">Add issue</button>
+        </form>
+        <form id="add-comment" class="inline">
+          <select name="issue_id" required></select>
+          <input name="body" placeholder="Comment" autocomplete="off" required />
+          <button type="submit">Add comment</button>
+        </form>
+        <p id="write-error" class="error" hidden></p>
+      </section>
+
+      <section class="card" id="panel-allIssues">
+        <h2>All issues <small class="meta"></small></h2>
+        <table>
+          <thead>
+            <tr><th>#</th><th>Title</th><th>Status</th><th class="num">Votes</th><th></th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <div class="side">
+        <section class="card" id="panel-topOpen">
+          <h2>Top open issues by votes <small class="meta"></small></h2>
+          <ol class="list"></ol>
+        </section>
+        <section class="card" id="panel-withComments">
+          <h2>Issues with comments <small class="meta"></small></h2>
+          <ul class="list"></ul>
+        </section>
+      </div>
+
+      <section class="card log-card">
+        <h2>Incoming deltas <small class="meta">one line per poll batch and subscription</small></h2>
+        <ol id="log"></ol>
+      </section>
+    </main>
+
+    <script type="module" src="./app.ts"></script>
+  </body>
+</html>

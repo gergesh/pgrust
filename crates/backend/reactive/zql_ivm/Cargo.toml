@@ -1,0 +1,38 @@
+[package]
+name = "zql_ivm"
+version = "0.1.0"
+# Vendored from upstream as edition 2024; kept rather than inheriting the
+# workspace's 2021 so the sources stay diffable against upstream.
+edition = "2024"
+publish.workspace = true
+license = "Apache-2.0"
+description = "Incremental view maintenance engine: a Rust port of Rocicorp Zero's ZQL IVM (vendored, see README.md)"
+
+[lib]
+name = "zql_ivm"
+path = "src/lib.rs"
+
+[features]
+# macOS/system-SQLite unit tests cannot create wal2 databases. Upstream's
+# production build disables this feature and requires wal2.
+default = ["non-wal2-test-support"]
+non-wal2-test-support = []
+# Marks the IVM hot path `#[inline(never)]` so a CPU profiler can attribute
+# self-time inside the engine. Never enabled in production.
+profiling = []
+
+[dependencies]
+tracing = "0.1"
+indexmap = "2"
+parking_lot = "0.12"
+rustc-hash = "2"
+# Links the system libsqlite3 (no `bundled` feature). The SQLite-backed parts of
+# the engine (sqlite/, snapshotter/) are slated for removal; see README.md.
+rusqlite = "0.32"
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+regex = "1.13.1"
+xxhash-rust = { version = "0.8", features = ["xxh32"] }
+
+[dev-dependencies]
+proptest = "1"

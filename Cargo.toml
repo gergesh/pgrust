@@ -891,6 +891,10 @@ members = [
     "crates/backend/utils/adt/pseudorandomfuncs",
     "crates/backend/utils/adt/pg_upgrade_support",
     "crates/bin/fuzzgen",
+    "crates/backend/reactive/zql_ivm",
+    "crates/backend/reactive/reactive_seams",
+    "crates/backend/reactive/reactive_capture",
+    "crates/contrib/pg_reactive",
 ]
 
 [workspace.package]

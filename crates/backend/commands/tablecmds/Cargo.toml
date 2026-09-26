@@ -7,6 +7,7 @@ edition = "2021"
 path = "src/lib.rs"
 
 [dependencies]
+reactive_seams = { path = "../../reactive/reactive_seams" }
 types_relscan = { path = "../../access/index/relscan" }
 adt_timestamp = { path = "../../utils/adt/adt_timestamp" }
 rewrite_define = { path = "../../rewrite/rewrite_define" }

@@ -1,0 +1,161 @@
+SET
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+== subscribe (a) open issues by votes desc, limit 3
+ subscribe 
+-----------
+ 
+
+  sub   |  op   |  row_key  |                          row                           
+--------+-------+-----------+--------------------------------------------------------
+ a_top3 | add   | {"id": 1} | {"id": 1, "title": "a", "votes": 5, "status": "open"}
+ a_top3 | add   | {"id": 2} | {"id": 2, "title": "b", "votes": 10, "status": "open"}
+ a_top3 | add   | {"id": 5} | {"id": 5, "title": "e", "votes": 3, "status": "open"}
+ a_top3 | check |           | "ok"
+
+== subscribe (b) issues with at least one comment (EXISTS)
+ subscribe 
+-----------
+ 
+
+     sub     |  op   |  row_key  |                          row                          
+-------------+-------+-----------+-------------------------------------------------------
+ a_top3      | check |           | "ok"
+ b_commented | add   | {"id": 1} | {"id": 1, "title": "a", "votes": 5, "status": "open"}
+ b_commented | check |           | "ok"
+
+== subscribe (c) votes >= 5 and title in (...) (NOT EXISTS comments)
+ subscribe 
+-----------
+ 
+
+     sub     |  op   |  row_key  |                           row                           
+-------------+-------+-----------+---------------------------------------------------------
+ a_top3      | check |           | "ok"
+ b_commented | check |           | "ok"
+ c_filter    | add   | {"id": 2} | {"id": 2, "title": "b", "votes": 10, "status": "open"}
+ c_filter    | add   | {"id": 3} | {"id": 3, "title": "c", "votes": 7, "status": "closed"}
+ c_filter    | check |           | "ok"
+
+== 1. insert an open issue with the most votes: enters the top 3, evicts #5
+     sub     |   op   |  row_key  |                          row                           
+-------------+--------+-----------+--------------------------------------------------------
+ a_top3      | remove | {"id": 5} | 
+ a_top3      | add    | {"id": 6} | {"id": 6, "title": "f", "votes": 50, "status": "open"}
+ a_top3      | check  |           | "ok"
+ b_commented | check  |           | "ok"
+ c_filter    | add    | {"id": 6} | {"id": 6, "title": "f", "votes": 50, "status": "open"}
+ c_filter    | check  |           | "ok"
+
+== 2. update votes inside the top 3: edit
+     sub     |  op   |  row_key  |                          row                           
+-------------+-------+-----------+--------------------------------------------------------
+ a_top3      | edit  | {"id": 2} | {"id": 2, "title": "b", "votes": 11, "status": "open"}
+ a_top3      | check |           | "ok"
+ b_commented | check |           | "ok"
+ c_filter    | edit  | {"id": 2} | {"id": 2, "title": "b", "votes": 11, "status": "open"}
+ c_filter    | check |           | "ok"
+
+== 3. close a top-3 issue: leaves, #5 refills from below
+     sub     |   op   |  row_key  |                           row                            
+-------------+--------+-----------+----------------------------------------------------------
+ a_top3      | remove | {"id": 6} | 
+ a_top3      | add    | {"id": 5} | {"id": 5, "title": "e", "votes": 3, "status": "open"}
+ a_top3      | check  |           | "ok"
+ b_commented | check  |           | "ok"
+ c_filter    | edit   | {"id": 6} | {"id": 6, "title": "f", "votes": 50, "status": "closed"}
+ c_filter    | check  |           | "ok"
+
+== 4. rolled-back transaction: no deltas
+     sub     |  op   | row_key | row  
+-------------+-------+---------+------
+ a_top3      | check |         | "ok"
+ b_commented | check |         | "ok"
+ c_filter    | check |         | "ok"
+
+== 5. savepoints: the comment on #4 commits, the one on #5 is rolled back
+     sub     |  op   |  row_key  |                          row                          
+-------------+-------+-----------+-------------------------------------------------------
+ a_top3      | check |           | "ok"
+ b_commented | add   | {"id": 4} | {"id": 4, "title": "d", "votes": 1, "status": "open"}
+ b_commented | check |           | "ok"
+ c_filter    | check |           | "ok"
+
+== 6. delete the only comment of #1: #1 leaves (b), enters (c)
+     sub     |   op   |  row_key  |                          row                          
+-------------+--------+-----------+-------------------------------------------------------
+ a_top3      | check  |           | "ok"
+ b_commented | remove | {"id": 1} | 
+ b_commented | check  |           | "ok"
+ c_filter    | add    | {"id": 1} | {"id": 1, "title": "a", "votes": 5, "status": "open"}
+ c_filter    | check  |           | "ok"
+
+== 7. one transaction over both tables, row inserted then updated then deleted
+     sub     |   op   |  row_key  |                           row                           
+-------------+--------+-----------+---------------------------------------------------------
+ a_top3      | remove | {"id": 5} | 
+ a_top3      | add    | {"id": 7} | {"id": 7, "title": "g", "votes": 9, "status": "open"}
+ a_top3      | check  |           | "ok"
+ b_commented | add    | {"id": 7} | {"id": 7, "title": "g", "votes": 9, "status": "open"}
+ b_commented | add    | {"id": 3} | {"id": 3, "title": "c", "votes": 7, "status": "closed"}
+ b_commented | check  |           | "ok"
+ c_filter    | remove | {"id": 3} | 
+ c_filter    | check  |           | "ok"
+
+== 8. change a primary key
+     sub     |   op   |  row_key   |                           row                           
+-------------+--------+------------+---------------------------------------------------------
+ a_top3      | remove | {"id": 2}  | 
+ a_top3      | add    | {"id": 10} | {"id": 10, "title": "b", "votes": 11, "status": "open"}
+ a_top3      | check  |            | "ok"
+ b_commented | check  |            | "ok"
+ c_filter    | remove | {"id": 2}  | 
+ c_filter    | add    | {"id": 10} | {"id": 10, "title": "b", "votes": 11, "status": "open"}
+ c_filter    | check  |            | "ok"
+
+== 9. COPY (multi-insert) comments
+     sub     |   op   |  row_key   |                           row                           
+-------------+--------+------------+---------------------------------------------------------
+ a_top3      | check  |            | "ok"
+ b_commented | add    | {"id": 10} | {"id": 10, "title": "b", "votes": 11, "status": "open"}
+ b_commented | add    | {"id": 1}  | {"id": 1, "title": "a", "votes": 5, "status": "open"}
+ b_commented | check  |            | "ok"
+ c_filter    | remove | {"id": 10} | 
+ c_filter    | remove | {"id": 1}  | 
+ c_filter    | check  |            | "ok"
+
+== 10. TRUNCATE comment: engine restart, results re-diffed
+     sub     |   op   |  row_key   |                           row                           
+-------------+--------+------------+---------------------------------------------------------
+ a_top3      | check  |            | "ok"
+ b_commented | remove | {"id": 10} | 
+ b_commented | remove | {"id": 1}  | 
+ b_commented | remove | {"id": 3}  | 
+ b_commented | remove | {"id": 4}  | 
+ b_commented | remove | {"id": 7}  | 
+ b_commented | check  |            | "ok"
+ c_filter    | add    | {"id": 10} | {"id": 10, "title": "b", "votes": 11, "status": "open"}
+ c_filter    | add    | {"id": 1}  | {"id": 1, "title": "a", "votes": 5, "status": "open"}
+ c_filter    | add    | {"id": 3}  | {"id": 3, "title": "c", "votes": 7, "status": "closed"}
+ c_filter    | add    | {"id": 7}  | {"id": 7, "title": "g", "votes": 9, "status": "open"}
+ c_filter    | check  |            | "ok"
+
+== 11. unsubscribe (a); later writes only reach (b) and (c)
+ unsubscribe 
+-------------
+ 
+
+DELETE 3
+DELETE 1
+     sub     |   op   |  row_key  |                          row                          
+-------------+--------+-----------+-------------------------------------------------------
+ b_commented | add    | {"id": 5} | {"id": 5, "title": "e", "votes": 3, "status": "open"}
+ b_commented | check  |           | "ok"
+ c_filter    | remove | {"id": 1} | 
+ c_filter    | check  |           | "ok"
+

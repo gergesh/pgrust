@@ -1,0 +1,58 @@
+[package]
+name = "pg_reactive"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+name = "pg_reactive"
+path = "src/lib.rs"
+
+# pgsync::process_global! expands cfg(loom)/cfg(pgrust_sim) arms (the
+# janitor Cargo.toml precedent).
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(loom)", "cfg(pgrust_sim)"] }
+
+[dependencies]
+zql_ivm = { path = "../../backend/reactive/zql_ivm" }
+reactive_capture = { path = "../../backend/reactive/reactive_capture" }
+serde_json = "1"
+rustc-hash = "2"
+
+bgworker = { path = "../../backend/postmaster/bgworker" }
+datum = { path = "../../_support/types/datum" }
+dfmgr = { path = "../../backend/utils/fmgr/dfmgr" }
+elog = { path = "../../backend/utils/error/elog" }
+fmgr_core = { path = "../../backend/utils/fmgr/fmgr_core" }
+gram_core = { path = "../../backend/parser/gram_core" }
+funcapi = { path = "../../backend/utils/fmgr/funcapi" }
+guc = { path = "../../backend/utils/misc/guc" }
+heapam = { path = "../../backend/access/heap/heapam" }
+init_small = { path = "../../backend/utils/init/init_small" }
+ipc = { path = "../../backend/storage/ipc/ipc" }
+latch = { path = "../../backend/storage/ipc/latch" }
+lmgr = { path = "../../backend/storage/lmgr/lmgr" }
+lmgr_proc = { path = "../../backend/storage/lmgr/lmgr_proc" }
+lsyscache = { path = "../../backend/utils/cache/lsyscache" }
+mcx = { path = "../../_support/mcx" }
+miscinit = { path = "../../backend/utils/init/miscinit" }
+parser_seams = { path = "../../backend/parser/parser_seams" }
+pg_clock = { path = "../../port/pg_clock" }
+pgsync = { path = "../../_support/pgsync" }
+postgres_seams = { path = "../../backend/tcop/postgres_seams" }
+snapmgr = { path = "../../backend/utils/time/snapmgr" }
+spi = { path = "../../backend/executor/spi" }
+table = { path = "../../backend/access/table/table" }
+transam = { path = "../../backend/access/transam/transam" }
+types_core = { path = "../../_support/types/types_core" }
+types_error = { path = "../../_support/types/types_error" }
+types_fmgr = { path = "../../_support/types/fmgr" }
+types_guc = { path = "../../_support/types/types_guc" }
+types_nodes = { path = "../../_support/types/nodes" }
+types_rel = { path = "../../_support/types/rel" }
+types_snapshot = { path = "../../_support/types/snapshot" }
+types_storage = { path = "../../_support/types/types_storage" }
+types_tuple = { path = "../../_support/types/types_tuple" }
+varsup = { path = "../../backend/access/transam/varsup" }
+varlena = { path = "../../backend/utils/adt/varlena" }
+xact = { path = "../../backend/access/transam/xact" }

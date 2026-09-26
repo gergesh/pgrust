@@ -1,0 +1,7 @@
+# pg_reactive extension
+comment = 'Live queries: incremental result deltas maintained by an embedded Zero IVM engine'
+default_version = '1.0'
+module_pathname = '$libdir/pg_reactive'
+relocatable = false
+schema = reactive
+trusted = false

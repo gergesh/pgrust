@@ -1290,7 +1290,22 @@ fn tls_source_census_and_session_surface_are_pinned() {
     // 586, re-pinned at bugs/batch-159: utils/adt/acl builtins.rs
     // ACLITEMOUT_SCRATCH removed (aclitemout now uses the per-flinfo
     // cstring_scratch like nameout; one shared buffer aliased two results).
-    assert_eq!(count_tree(crates), 586, "TLS census changed; classify the delta in SESSION_ENVELOPE_MANIFEST or document it as non-session TLS");
+    // 587, reactive capture (docs/design/reactive.md §1):
+    //   reactive/reactive_capture/src/lib.rs BUFFER + HOOKS_REGISTERED, one
+    //      thread_local! block — the backend's per-transaction change-capture
+    //      buffer and its once-per-thread xact/subxact callback latch.
+    //      Transaction-owned (empty whenever no transaction is open) and
+    //      riding the TransactionState envelope refusal: a transaction never
+    //      changes threads. Non-session TLS, no SESSION_ENVELOPE_MANIFEST row.
+    // 590, vendored Zero IVM engine (crates/backend/reactive/zql_ivm):
+    //   advance_gate.rs ADVANCE_GATE — the armed advance budget, set and
+    //      cleared by an RAII guard around each advance pull;
+    //   planner/planner_debug.rs PLAN_DEBUGGER — the plan debugger for the
+    //      duration of one PlannerGraph::plan call (RAII-restored);
+    //   perf_trace.rs STATS — env-gated perf counters, diagnostics only.
+    //      All scoped to one engine call on the calling thread; no session
+    //      state. Non-session TLS, no SESSION_ENVELOPE_MANIFEST row.
+    assert_eq!(count_tree(crates), 590,"TLS census changed; classify the delta in SESSION_ENVELOPE_MANIFEST or document it as non-session TLS");
     let session_sources = [
         ("backend/access/session/src/lib.rs", 1),
         ("backend/utils/init/init_small/src/globals.rs", 4),

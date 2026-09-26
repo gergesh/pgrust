@@ -49,3 +49,15 @@ INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
 AND FITNESS FOR A PARTICULAR PURPOSE.  THE SOFTWARE PROVIDED HEREUNDER IS
 ON AN "AS IS" BASIS, AND THE UNIVERSITY OF CALIFORNIA HAS NO OBLIGATIONS TO
 PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
+
+----------------------------------------------------------------------
+
+crates/backend/reactive/zql_ivm contains an incremental view
+maintenance engine vendored from the rust-ivm package of
+https://github.com/kartikparsoya-eng/mono-better (branch
+rust-cvr-v1.0.0, commit a15654e2d23ef52138d1f0ad8d08275f20d191fc),
+a Rust port of the ZQL IVM engine of Rocicorp Zero
+(https://github.com/rocicorp/mono). That code is licensed under the
+Apache License, Version 2.0; the license text is in
+crates/backend/reactive/zql_ivm/LICENSE and the local modifications
+are listed in crates/backend/reactive/zql_ivm/README.md.

@@ -13,8 +13,8 @@ use ::types_core::xact::{InvalidTransactionId, InvalidXLogRecPtr, TransactionIdI
 use ::types_core::{CommandId, InvalidBlockNumber, MultiXactId, TransactionId};
 use ::types_error::{PgError, PgResult, ERRCODE_OBJECT_NOT_IN_PREREQUISITE_STATE};
 use ::types_rel::{
-    RelationData, RELKIND_FOREIGN_TABLE, RELKIND_MATVIEW, RELKIND_RELATION, REPLICA_IDENTITY_FULL,
-    REPLICA_IDENTITY_NOTHING,
+    RelationData, RELKIND_FOREIGN_TABLE, RELKIND_MATVIEW, RELKIND_RELATION, RELKIND_TOASTVALUE,
+    REPLICA_IDENTITY_FULL, REPLICA_IDENTITY_NOTHING,
 };
 use ::types_snapshot::SnapshotData;
 use ::types_storage::bufpage::{ItemIdData, PageMut, PageRef, SizeofHeapTupleHeader};
@@ -120,6 +120,20 @@ pub fn relation_is_accessible_in_logical_decoding(rel: &RelationData<'_>) -> boo
     transam_xlog_seams::xlog_logical_info_active::call()
         && relation_needs_wal(rel)
         && (catalog_seams::is_catalog_relation::call(rel) || rel.is_used_as_catalog_table())
+}
+
+// Reactive change capture (docs/design/reactive.md §1; pgrust extension):
+// one relaxed load when nothing is watched. TOAST chunks are covered by
+// their main relation's change; a relation created by the current
+// transaction (incl. a rewrite's transient heap) cannot be watched yet.
+#[inline(always)]
+fn capture_change(relation: &RelationData<'_>, op: reactive_seams::CapturedOp) {
+    if reactive_seams::capture_active()
+        && relation.rd_rel.relkind != RELKIND_TOASTVALUE
+        && relation.rd_createSubid.get() == types_core::InvalidSubTransactionId
+    {
+        reactive_seams::capture(relation.rd_id, op);
+    }
 }
 
 // IsParallelWorker() (miscadmin.h), via the seam (installed by the parallel
@@ -466,6 +480,15 @@ pub fn heap_insert(
     let heaptup_self = heaptup.t_self;
     if toasted.is_some() {
         tup.t_self = heaptup_self;
+    }
+    // A speculative insert is captured when heap_finish_speculative confirms
+    // it; rewrite-internal inserts (NO_LOGICAL) are covered by the swap's
+    // Reset.
+    if options & (HEAP_INSERT_SPECULATIVE | crate::hio::HEAP_INSERT_NO_LOGICAL) == 0 {
+        capture_change(
+            relation,
+            reactive_seams::CapturedOp::Insert { tid: heaptup_self },
+        );
     }
     Ok(())
 }
@@ -892,6 +915,12 @@ pub fn heap_multi_insert<'mcx>(
             relation.rd_rel.relisshared,
             ntuples as i64,
         );
+    }
+
+    if reactive_seams::capture_active() {
+        for t in &heaptuples {
+            capture_change(relation, reactive_seams::CapturedOp::Insert { tid: t.t_self });
+        }
     }
 
     drop(scratch_ctxs);
@@ -1803,6 +1832,7 @@ pub fn heap_delete(
     if relation.pgstat_enabled.get() {
         pgstat::relation::pgstat_count_heap_delete(relation.rd_id, relation.rd_rel.relisshared);
     }
+    capture_change(relation, reactive_seams::CapturedOp::Delete { old_tid: self_tid });
     Ok(TM_Result::TM_Ok)
 }
 
@@ -2377,6 +2407,9 @@ pub fn heap_finish_speculative(relation: &RelationData<'_>, tid: &ItemPointerDat
 
     bufmgr_seams::lock_buffer::call(pin.buffer(), BUFFER_LOCK_UNLOCK)?;
     pin.release();
+    // The confirmed speculative insert (heap_insert skipped it); an
+    // ON CONFLICT that hit a conflict aborts instead and is never captured.
+    capture_change(relation, reactive_seams::CapturedOp::Insert { tid: *tid });
     Ok(())
 }
 
@@ -3348,6 +3381,13 @@ pub fn heap_update(
             newtup.t_data_mut().clear_heap_only();
         }
     }
+    capture_change(
+        relation,
+        reactive_seams::CapturedOp::Update {
+            old_tid: oldtup.t_self,
+            new_tid: heaptup_self,
+        },
+    );
     Ok(TM_Result::TM_Ok)
 }
 

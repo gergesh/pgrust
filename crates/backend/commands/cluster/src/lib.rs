@@ -175,6 +175,11 @@ pub fn finish_heap_swap<'mcx>(
         cutoff_multi,
         &mut mapped_tables,
     )?;
+    // Every rewrite (CLUSTER, VACUUM FULL, ALTER TABLE rewrite, REFRESH
+    // MATERIALIZED VIEW) swaps storage here: reactive capture reports the
+    // relation as reset (the transient heap's inserts were never captured
+    // as row changes of old_heap_oid).
+    reactive_seams::capture(old_heap_oid, reactive_seams::CapturedOp::Reset);
 
     if is_system_catalog {
         inval::invalidate::CacheInvalidateCatalog(old_heap_oid)?;

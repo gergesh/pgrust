@@ -222,6 +222,7 @@ pub fn init_all_with_transport(transport: Transport) {
     syslogger::init_seams();
     launcher::init_seams();
     janitor::init_seams();
+    reactive_capture::init_seams();
     walsender_config::init_seams();
     walsender::init_seams();
     syncrep::init_seams();
@@ -274,6 +275,7 @@ pub fn init_all_with_transport(transport: Transport) {
     tablefunc::init_seams();
     contrib_lo::init_seams();
     tcn::init_seams();
+    pg_reactive::init_seams();
     pageinspect::init_seams();
     pgstattuple::init_seams();
     pg_freespacemap::init_seams();

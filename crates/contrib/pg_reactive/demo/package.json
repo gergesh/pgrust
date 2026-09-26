@@ -1,0 +1,15 @@
+{
+  "name": "pg-reactive-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bridge": "bun run bridge.ts",
+    "mock": "MOCK=1 bun run bridge.ts",
+    "check": "bun run check.ts",
+    "typecheck": "bunx tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.2",
+    "typescript": "^7.0.2"
+  }
+}
